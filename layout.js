@@ -10,7 +10,7 @@ export function rowsFor(height, cell) {
     return Math.max(1, Math.floor((height - 2 * MARGIN) / cell.height));
 }
 
-export function gridSize(width, height, cell) {
+export function gridSize({width, height}, cell) {
     return {cols: Math.max(1, Math.floor((width - 2 * MARGIN) / cell.width)), rows: rowsFor(height, cell)};
 }
 
@@ -18,14 +18,14 @@ export function cellPosition([col, row], cell) {
     return {x: MARGIN + col * cell.width, y: MARGIN + row * cell.height};
 }
 
-export function cellAt(x, y, width, height, cell) {
-    const {cols, rows} = gridSize(width, height, cell);
+export function cellAt({x, y}, area, cell) {
+    const {cols, rows} = gridSize(area, cell);
     const clamp = (v, max) => Math.min(max - 1, Math.max(0, Math.round(v)));
     return [clamp((x - MARGIN) / cell.width, cols), clamp((y - MARGIN) / cell.height, rows)];
 }
 
-export function placeIcons(names, saved, width, height, cell) {
-    const {cols, rows} = gridSize(width, height, cell);
+export function placeIcons(names, saved, area, cell) {
+    const {cols, rows} = gridSize(area, cell);
     const taken = new Set();
     const placed = new Map();
     const take = (name, [col, row]) => {
