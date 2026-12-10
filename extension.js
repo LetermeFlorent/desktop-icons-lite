@@ -13,12 +13,14 @@ export default class DesktopIconsLite extends Extension {
         this._menu = new DesktopMenu(desktopDir(), () => this.openPreferences());
         this._workareasId = global.display.connect('workareas-changed', () => this._build());
         this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._build());
+        this._restackedId = global.display.connect('restacked', () => this._lower());
         this._build();
     }
 
     disable() {
         closeAll();
         global.display.disconnect(this._workareasId);
+        global.display.disconnect(this._restackedId);
         Main.layoutManager.disconnect(this._monitorsId);
         this._clear();
         this._menu.destroy();
@@ -51,6 +53,11 @@ export default class DesktopIconsLite extends Extension {
             };
             this._grids.push(grid);
         });
+    }
+
+    _lower() {
+        this._layers.forEach(layer =>
+            global.window_group.set_child_above_sibling(layer, Main.layoutManager._backgroundGroup));
     }
 
     _clear() {
