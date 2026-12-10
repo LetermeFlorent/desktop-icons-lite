@@ -6,7 +6,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
-import {iconItem, lazySubmenu, styleMenu} from './cascade.js';
+import {iconItem, iconRow, lazySubmenu, styleMenu} from './cascade.js';
 import {clipboardHasFiles, paste, uniqueName} from './fileops.js';
 import {hasProgram, openSettingsPanel, openTerminal, terminalFor} from './launch.js';
 import {copyTemplate, listTemplates, makeFolder, templatesDir} from './templates.js';
@@ -55,15 +55,17 @@ export class DesktopMenu {
         this.menu.removeAll();
         const settings = this._settings;
         const separator = () => this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        const [pasteButton] = iconRow(this.menu, [
+            {label: _('Paste'), icon: 'edit-paste-symbolic', action: () => this._run(() => paste(this._desktopDir))},
+        ]);
+        pasteButton.reactive = pasteButton.can_focus = false;
+        clipboardHasFiles().then(has => (pasteButton.reactive = pasteButton.can_focus = has)).catch(() => {});
+        separator();
         lazySubmenu(this.menu, _('View'), 'view-grid-symbolic', menu => this._fillView(menu));
         lazySubmenu(this.menu, _('Sort By'), 'view-sort-ascending-symbolic', menu => SORT_KEYS.forEach(([key, label]) =>
             choice(menu, label(), settings.get_string('sort-by') === key, RADIO,
                 () => this._actions.sortBy(key))));
         this._add(this.menu, _('Refresh'), 'view-refresh-symbolic', () => this._actions.refresh());
-        separator();
-        const pasteItem = this._add(this.menu, _('Paste'), 'edit-paste-symbolic', () => paste(this._desktopDir));
-        pasteItem.sensitive = false;
-        clipboardHasFiles().then(has => (pasteItem.sensitive = has)).catch(() => {});
         separator();
         lazySubmenu(this.menu, _('New'), 'list-add-symbolic', menu => this._fillNew(menu));
         separator();

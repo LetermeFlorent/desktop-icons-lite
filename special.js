@@ -7,6 +7,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {iconItem, styleMenu} from './cascade.js';
 import {eachChild} from './fileops.js';
 import {DesktopIcon} from './icon.js';
 
@@ -108,21 +109,24 @@ class SpecialIcon extends DesktopIcon {
         manager.addMenu(menu);
         Main.uiGroup.add_child(menu.actor);
         menu.actor.hide();
-        menu.addAction(_('Open'), () => this.open());
+        styleMenu(menu);
+        menu.addMenuItem(iconItem(_('Open'), 'document-open-symbolic', () => this.open()));
         const {mount} = this._item;
         if (this._item.trash) {
             menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-            menu.addAction(_('Empty Trash'), () => confirmEmptyTrash()).setSensitive(!trashIsEmpty());
+            const empty = iconItem(_('Empty Trash'), 'user-trash-symbolic', () => confirmEmptyTrash());
+            empty.setSensitive(!trashIsEmpty());
+            menu.addMenuItem(empty);
         }
         if (mount?.can_eject() || mount?.can_unmount()) {
             menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-            menu.addAction(mount.can_eject() ? _('Eject') : _('Unmount'), () => {
+            menu.addMenuItem(iconItem(mount.can_eject() ? _('Eject') : _('Unmount'), 'media-eject-symbolic', () => {
                 const op = new Gio.MountOperation();
                 if (mount.can_eject())
                     mount.eject_with_operation(Gio.MountUnmountFlags.NONE, op, null, null);
                 else
                     mount.unmount_with_operation(Gio.MountUnmountFlags.NONE, op, null, null);
-            });
+            }));
         }
         this.connectObject('destroy', () => menu.close(), menu);
         menu.connect('menu-closed', () => {

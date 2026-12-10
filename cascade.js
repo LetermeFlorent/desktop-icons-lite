@@ -16,6 +16,30 @@ export function iconItem(label, iconName, action) {
     return item;
 }
 
+export function iconRow(menu, buttons) {
+    const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
+    item.add_style_class_name('desktop-icons-lite-row');
+    const box = new St.BoxLayout({x_expand: true});
+    item.add_child(box);
+    const made = buttons.map(({label, icon, action}) => {
+        const button = new St.Button({
+            style_class: 'desktop-icons-lite-row-button',
+            accessible_name: label,
+            can_focus: true,
+            x_expand: true,
+            child: new St.Icon({icon_name: icon, style_class: 'popup-menu-icon'}),
+        });
+        button.connect('clicked', () => {
+            menu.close();
+            action();
+        });
+        box.add_child(button);
+        return button;
+    });
+    menu.addMenuItem(item);
+    return made;
+}
+
 export const CascadeMenuItem = GObject.registerClass(class CascadeMenuItem extends PopupMenu.PopupBaseMenuItem {
     _init(label, iconName, fill) {
         super._init();
@@ -30,6 +54,7 @@ export const CascadeMenuItem = GObject.registerClass(class CascadeMenuItem exten
 
         this.menu = new PopupMenu.PopupMenu(this, 0, St.Side.LEFT);
         styleMenu(this.menu);
+        this.menu.actor.add_style_class_name('desktop-icons-lite-cascade');
         Main.uiGroup.add_child(this.menu.actor);
         this.menu.actor.hide();
         const item = this;

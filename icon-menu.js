@@ -5,7 +5,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
-import {iconItem, lazySubmenu, styleMenu} from './cascade.js';
+import {iconItem, iconRow, lazySubmenu, styleMenu} from './cascade.js';
 import {cleanName, compress, copyPaths, nameError, rename, setClipboard, splitName, trash} from './fileops.js';
 import {appsFor, fileManager, hasProgram, launchWith, openDefault, openTerminal, terminalFor} from './launch.js';
 
@@ -113,21 +113,22 @@ export function openIconMenu(icon, files) {
     const add = (label, icon, action) => addItem(label, icon, () => report(action));
     const separator = () => menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
     const [first] = files;
+    iconRow(menu, [
+        {label: _('Cut'), icon: 'edit-cut-symbolic', action: () => report(() => setClipboard(true, files))},
+        {label: _('Copy'), icon: 'edit-copy-symbolic', action: () => report(() => setClipboard(false, files))},
+        ...(files.length === 1 ? [{label: _('Rename…'), icon: 'document-edit-symbolic', action: () => openRenameDialog(first)}] : []),
+        {label: _('Move to Trash'), icon: 'user-trash-symbolic', action: () => trashFiles(files)},
+        {label: _('Copy as Path'), icon: 'insert-link-symbolic', action: () => report(() => copyPaths(files))},
+    ]);
+    separator();
     add(_('Open'), 'document-open-symbolic', () => files.forEach(openDefault));
     lazySubmenu(menu, _('Open With'), 'document-open-symbolic', sub => fillOpenWith(sub, files));
     if (files.length === 1 && first.query_file_type(Gio.FileQueryInfoFlags.NONE, null) === Gio.FileType.DIRECTORY &&
         terminalFor(first))
         add(_('Open in Terminal'), 'utilities-terminal-symbolic', () => openTerminal(first));
     separator();
-    add(_('Cut'), 'edit-cut-symbolic', () => setClipboard(true, files));
-    add(_('Copy'), 'edit-copy-symbolic', () => setClipboard(false, files));
-    if (files.length === 1)
-        addItem(_('Rename…'), 'document-edit-symbolic', () => openRenameDialog(first));
-    addItem(_('Move to Trash'), 'user-trash-symbolic', () => trashFiles(files));
-    separator();
     if (hasProgram('zip'))
         add(_('Compress to ZIP File'), 'package-x-generic-symbolic', () => compress(files));
-    add(_('Copy as Path'), 'edit-copy-symbolic', () => copyPaths(files));
     separator();
     add(_('Show in Files'), 'system-file-manager-symbolic', () => fileManager('ShowItems', files));
     add(_('Properties'), 'document-properties-symbolic', () => fileManager('ShowItemProperties', files));
