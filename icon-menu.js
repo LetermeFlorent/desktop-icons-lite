@@ -5,7 +5,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
-import {lazySubmenu} from './desktop-menu.js';
+import {iconItem, lazySubmenu, styleMenu} from './cascade.js';
 import {cleanName, compress, copyPaths, nameError, rename, setClipboard, splitName, trash} from './fileops.js';
 import {appsFor, fileManager, hasProgram, launchWith, openDefault, openTerminal, terminalFor} from './launch.js';
 
@@ -104,27 +104,33 @@ export function openIconMenu(icon, files) {
     manager.addMenu(menu);
     Main.uiGroup.add_child(menu.actor);
     menu.actor.hide();
-    const add = (label, action) => menu.addAction(label, () => report(action));
+    styleMenu(menu);
+    const addItem = (label, icon, action) => {
+        const item = iconItem(label, icon, action);
+        menu.addMenuItem(item);
+        return item;
+    };
+    const add = (label, icon, action) => addItem(label, icon, () => report(action));
     const separator = () => menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
     const [first] = files;
-    add(_('Open'), () => files.forEach(openDefault));
-    lazySubmenu(menu, _('Open With'), sub => fillOpenWith(sub, files));
+    add(_('Open'), 'document-open-symbolic', () => files.forEach(openDefault));
+    lazySubmenu(menu, _('Open With'), 'document-open-symbolic', sub => fillOpenWith(sub, files));
     if (files.length === 1 && first.query_file_type(Gio.FileQueryInfoFlags.NONE, null) === Gio.FileType.DIRECTORY &&
         terminalFor(first))
-        add(_('Open in Terminal'), () => openTerminal(first));
+        add(_('Open in Terminal'), 'utilities-terminal-symbolic', () => openTerminal(first));
     separator();
-    add(_('Cut'), () => setClipboard(true, files));
-    add(_('Copy'), () => setClipboard(false, files));
+    add(_('Cut'), 'edit-cut-symbolic', () => setClipboard(true, files));
+    add(_('Copy'), 'edit-copy-symbolic', () => setClipboard(false, files));
     if (files.length === 1)
-        menu.addAction(_('Rename…'), () => openRenameDialog(first));
-    menu.addAction(_('Move to Trash'), () => trashFiles(files));
+        addItem(_('Rename…'), 'document-edit-symbolic', () => openRenameDialog(first));
+    addItem(_('Move to Trash'), 'user-trash-symbolic', () => trashFiles(files));
     separator();
     if (hasProgram('zip'))
-        add(_('Compress to ZIP File'), () => compress(files));
-    add(_('Copy as Path'), () => copyPaths(files));
+        add(_('Compress to ZIP File'), 'package-x-generic-symbolic', () => compress(files));
+    add(_('Copy as Path'), 'edit-copy-symbolic', () => copyPaths(files));
     separator();
-    add(_('Show in Files'), () => fileManager('ShowItems', files));
-    add(_('Properties'), () => fileManager('ShowItemProperties', files));
+    add(_('Show in Files'), 'system-file-manager-symbolic', () => fileManager('ShowItems', files));
+    add(_('Properties'), 'document-properties-symbolic', () => fileManager('ShowItemProperties', files));
     icon.connectObject('destroy', () => menu.close(), menu);
     menu.connect('menu-closed', () => {
         manager.removeMenu(menu);

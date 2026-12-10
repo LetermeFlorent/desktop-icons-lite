@@ -6,24 +6,13 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {iconItem, lazySubmenu, styleMenu} from './cascade.js';
 import {clipboardHasFiles, paste, uniqueName} from './fileops.js';
 import {hasProgram, openSettingsPanel, openTerminal, terminalFor} from './launch.js';
 import {copyTemplate, listTemplates, makeFolder, templatesDir} from './templates.js';
 
 const ICON_SIZES = [[96, () => _('Large Icons')], [64, () => _('Medium Icons')], [48, () => _('Small Icons')]];
 const SORT_KEYS = [['name', () => _('Name')], ['size', () => _('Size')], ['type', () => _('Type')], ['modified', () => _('Date Modified')]];
-
-export function lazySubmenu(parent, label, fill) {
-    const item = new PopupMenu.PopupSubMenuMenuItem(label);
-    const open = item.menu.open;
-    item.menu.open = function (params) {
-        if (this.isEmpty())
-            fill(this);
-        return open.call(this, params);
-    };
-    parent.addMenuItem(item);
-    return item;
-}
 
 const RADIO = [PopupMenu.Ornament.DOT, PopupMenu.Ornament.NO_DOT];
 const CHECK = [PopupMenu.Ornament.CHECK, PopupMenu.Ornament.NONE];
@@ -39,7 +28,7 @@ export class DesktopMenu {
         this._anchor = new St.Widget({width: 1, height: 1, opacity: 0});
         Main.uiGroup.add_child(this._anchor);
         this.menu = new PopupMenu.PopupMenu(this._anchor, 0, St.Side.TOP);
-        this.menu.actor.add_style_class_name('desktop-icons-lite-menu');
+        styleMenu(this.menu);
         Main.uiGroup.add_child(this.menu.actor);
         this.menu.actor.hide();
         this._manager = new PopupMenu.PopupMenuManager(this._anchor);
@@ -52,19 +41,13 @@ export class DesktopMenu {
         const area = Main.layoutManager.getWorkAreaForMonitor(monitor);
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         this.menu.actor.style = `max-height: ${Math.round(area.height / scale)}px;`;
-        this._click = y;
-        this._area = area;
         this._fill();
         this.menu.open(true);
     }
 
-    _add(menu, label, action) {
-        return menu.addAction(label, () => this._run(action));
-    }
-
-    _submenu(label, fill) {
-        const item = lazySubmenu(this.menu, label, fill);
-        item.menu.connect('open-state-changed', (menu, open) => open && this._fit(menu));
+    _add(menu, label, icon, action) {
+        const item = iconItem(label, icon, () => this._run(action));
+        menu.addMenuItem(item);
         return item;
     }
 
@@ -72,28 +55,28 @@ export class DesktopMenu {
         this.menu.removeAll();
         const settings = this._settings;
         const separator = () => this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        this._submenu(_('View'), menu => this._fillView(menu));
-        this._submenu(_('Sort By'), menu => SORT_KEYS.forEach(([key, label]) =>
+        lazySubmenu(this.menu, _('View'), 'view-grid-symbolic', menu => this._fillView(menu));
+        lazySubmenu(this.menu, _('Sort By'), 'view-sort-ascending-symbolic', menu => SORT_KEYS.forEach(([key, label]) =>
             choice(menu, label(), settings.get_string('sort-by') === key, RADIO,
                 () => this._actions.sortBy(key))));
-        this._add(this.menu, _('Refresh'), () => this._actions.refresh());
+        this._add(this.menu, _('Refresh'), 'view-refresh-symbolic', () => this._actions.refresh());
         separator();
-        const pasteItem = this._add(this.menu, _('Paste'), () => paste(this._desktopDir));
+        const pasteItem = this._add(this.menu, _('Paste'), 'edit-paste-symbolic', () => paste(this._desktopDir));
         pasteItem.sensitive = false;
         clipboardHasFiles().then(has => (pasteItem.sensitive = has)).catch(() => {});
         separator();
-        this._submenu(_('New'), menu => this._fillNew(menu));
+        lazySubmenu(this.menu, _('New'), 'list-add-symbolic', menu => this._fillNew(menu));
         separator();
         if (terminalFor(this._desktopDir))
-            this._add(this.menu, _('Open in Terminal'), () => openTerminal(this._desktopDir));
-        this._add(this.menu, _('Open in Files'), () =>
+            this._add(this.menu, _('Open in Terminal'), 'utilities-terminal-symbolic', () => openTerminal(this._desktopDir));
+        this._add(this.menu, _('Open in Files'), 'system-file-manager-symbolic', () =>
             Gio.AppInfo.launch_default_for_uri(this._desktopDir.get_uri(), global.create_app_launch_context(0, -1)));
         separator();
         if (hasProgram('gnome-control-center')) {
-            this._add(this.menu, _('Display Settings'), () => openSettingsPanel('display'));
-            this._add(this.menu, _('Change Background'), () => openSettingsPanel('background'));
+            this._add(this.menu, _('Display Settings'), 'video-display-symbolic', () => openSettingsPanel('display'));
+            this._add(this.menu, _('Change Background'), 'preferences-desktop-wallpaper-symbolic', () => openSettingsPanel('background'));
         }
-        this._add(this.menu, _('Desktop Icons Settings'), () => this._actions.openSettings());
+        this._add(this.menu, _('Desktop Icons Settings'), 'emblem-system-symbolic', () => this._actions.openSettings());
     }
 
     _fillView(menu) {
@@ -108,8 +91,8 @@ export class DesktopMenu {
     }
 
     _fillNew(menu) {
-        this._add(menu, _('Folder'), () => makeFolder(this._desktopDir, _('New Folder')));
-        this._add(menu, _('Text Document'), () => this._desktopDir.get_child(
+        this._add(menu, _('Folder'), 'folder-new-symbolic', () => makeFolder(this._desktopDir, _('New Folder')));
+        this._add(menu, _('Text Document'), 'text-x-generic-symbolic', () => this._desktopDir.get_child(
             uniqueName(this._desktopDir, `${_('New Text Document')}.txt`)).create(Gio.FileCreateFlags.NONE, null).close(null));
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         const dir = templatesDir();
@@ -122,27 +105,10 @@ export class DesktopMenu {
                     menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(prefix + entry.name));
                 addTemplates(entry.children, `${prefix}${entry.name} / `);
             } else {
-                this._add(menu, entry.label, () => copyTemplate(entry.file, this._desktopDir));
+                this._add(menu, entry.label, 'text-x-generic-symbolic', () => copyTemplate(entry.file, this._desktopDir));
             }
         });
         addTemplates(templates, '');
-    }
-
-    _fit(subMenu) {
-        const [, menuHeight] = this.menu.actor.get_preferred_height(-1);
-        const [, subHeight] = subMenu.actor.get_preferred_height(-1);
-        const height = Math.min(menuHeight + subHeight, this._area.height);
-        const gap = this.menu.actor.get_theme_node().get_length('-boxpointer-gap');
-        const bottom = this._area.y + this._area.height;
-        const y = Math.min(this._click, bottom - height - gap - this._anchor.height - 1);
-        if (y !== this._anchor.y) {
-            const id = this._anchor.connect('notify::allocation', () => {
-                this._anchor.disconnect(id);
-                this.menu.actor.queue_relayout();
-            });
-            this._anchor.y = y;
-        }
-        this.menu.actor.queue_relayout();
     }
 
     async _run(action) {

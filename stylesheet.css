@@ -18,3 +18,18 @@
   background-color: st-transparentize(-st-accent-color, 0.7);
   border: 1px solid -st-accent-color;
 }
+.desktop-icons-lite-menu {
+  -arrow-rise: 0;
+  -arrow-border-radius: 12px;
+}
+.desktop-icons-lite-menu .popup-menu-content {
+  border-radius: 12px;
+  padding: 4px;
+}
+.desktop-icons-lite-menu .popup-menu-item {
+  border-radius: 6px;
+  margin: 1px 0;
+}
+.desktop-icons-lite-menu .popup-separator-menu-item {
+  margin: 2px 8px;
+}
