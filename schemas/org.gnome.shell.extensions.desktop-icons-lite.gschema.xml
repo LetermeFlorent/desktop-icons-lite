@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="desktop-icons-lite">
+  <schema id="org.gnome.shell.extensions.desktop-icons-lite" path="/org/gnome/shell/extensions/desktop-icons-lite/">
+    <key name="icon-size" type="u">
+      <range min="32" max="128"/>
+      <default>64</default>
+      <summary>Icon size in pixels</summary>
+    </key>
+    <key name="show-home" type="b">
+      <default>true</default>
+      <summary>Show the home folder icon</summary>
+    </key>
+    <key name="show-trash" type="b">
+      <default>true</default>
+      <summary>Show the trash icon</summary>
+    </key>
+    <key name="show-mounts" type="b">
+      <default>true</default>
+      <summary>Show mounted drives</summary>
+    </key>
+    <key name="positions" type="a{s(ii)}">
+      <default>{}</default>
+      <summary>Saved icon positions</summary>
+      <description>Map of item id to its x and y position on the desktop.</description>
+    </key>
+  </schema>
+</schemalist>

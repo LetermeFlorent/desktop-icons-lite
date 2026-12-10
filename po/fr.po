@@ -1,0 +1,152 @@
+# French translation for desktop-icons-lite.
+# This file is distributed under the same license as the desktop-icons-lite package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: desktop-icons-lite\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-10 10:10+0100\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: special.js:39
+msgid "Empty all items from Trash?"
+msgstr "Vider la corbeille ?"
+
+#: special.js:39
+msgid "All items in the Trash will be permanently deleted."
+msgstr "Tout ce qui est dans la corbeille sera supprimé définitivement."
+
+#: special.js:46 icon-menu.js:72
+msgid "Cancel"
+msgstr "Annuler"
+
+#: special.js:47 special.js:117
+msgid "Empty Trash"
+msgstr "Vider la corbeille"
+
+#: special.js:52 icon-menu.js:34
+msgid "File operation failed"
+msgstr "L'opération sur le fichier a échoué"
+
+#: special.js:63
+msgid "Home"
+msgstr "Dossier personnel"
+
+#: special.js:66 prefs.js:18
+msgid "Trash"
+msgstr "Corbeille"
+
+#: special.js:113 icon-menu.js:90
+msgid "Open"
+msgstr "Ouvrir"
+
+#: special.js:121
+msgid "Eject"
+msgstr "Éjecter"
+
+#: special.js:121
+msgid "Unmount"
+msgstr "Démonter"
+
+#: prefs.js:9
+msgid "Desktop"
+msgstr "Bureau"
+
+#: prefs.js:10
+msgid "Icons"
+msgstr "Icônes"
+
+#: prefs.js:12
+msgid "Icon size"
+msgstr "Taille des icônes"
+
+#: prefs.js:17
+msgid "Show on the desktop"
+msgstr "Afficher sur le bureau"
+
+#: prefs.js:18
+msgid "Home folder"
+msgstr "Dossier personnel"
+
+#: prefs.js:18
+msgid "Mounted drives"
+msgstr "Disques montés"
+
+#: desktop-menu.js:40
+msgid "New"
+msgstr "Nouveau"
+
+#: desktop-menu.js:43
+msgid "New Folder"
+msgstr "Nouveau dossier"
+
+#: desktop-menu.js:48
+msgid "No templates"
+msgstr "Aucun modèle"
+
+#: desktop-menu.js:64
+msgid "Paste"
+msgstr "Coller"
+
+#: desktop-menu.js:65 desktop-menu.js:77
+msgid "Desktop Icons Lite"
+msgstr "Desktop Icons Lite"
+
+#: desktop-menu.js:68
+msgid "Open in Files"
+msgstr "Ouvrir dans Fichiers"
+
+#: desktop-menu.js:70
+msgid "Desktop Settings"
+msgstr "Réglages du bureau"
+
+#: icon-menu.js:10
+msgid "The name cannot be empty."
+msgstr "Le nom ne peut pas être vide."
+
+#: icon-menu.js:11
+msgid "The name cannot contain “/”."
+msgstr "Le nom ne peut pas contenir « / »."
+
+#: icon-menu.js:12
+msgid "“.” and “..” are reserved names."
+msgstr "« . » et « .. » sont des noms réservés."
+
+#: icon-menu.js:13
+msgid "A file with this name already exists."
+msgstr "Un fichier de ce nom existe déjà."
+
+#: icon-menu.js:14
+msgid "The name cannot contain a line break."
+msgstr "Le nom ne peut pas contenir de retour à la ligne."
+
+#: icon-menu.js:15
+msgid "The name is too long."
+msgstr "Le nom est trop long."
+
+#: icon-menu.js:38
+msgid "Names starting with “.” hide the file."
+msgstr "Un nom qui commence par « . » cache le fichier."
+
+#: icon-menu.js:51 icon-menu.js:73
+msgid "Rename"
+msgstr "Renommer"
+
+#: icon-menu.js:93
+msgid "Rename…"
+msgstr "Renommer…"
+
+#: icon-menu.js:94
+msgid "Copy"
+msgstr "Copier"
+
+#: icon-menu.js:95
+msgid "Cut"
+msgstr "Couper"
+
+#: icon-menu.js:97
+msgid "Move to Trash"
+msgstr "Mettre à la corbeille"

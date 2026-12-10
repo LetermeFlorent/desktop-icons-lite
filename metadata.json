@@ -1,0 +1,11 @@
+{
+  "uuid": "desktop-icons-lite@letermeflorent.github.io",
+  "name": "Desktop Icons Lite",
+  "description": "Light desktop icons drawn inside GNOME Shell: home, trash, mounted drives and files of the Desktop folder.",
+  "shell-version": ["51"],
+  "session-modes": ["user"],
+  "gettext-domain": "desktop-icons-lite",
+  "settings-schema": "org.gnome.shell.extensions.desktop-icons-lite",
+  "url": "https://github.com/LetermeFlorent/desktop-icons-lite",
+  "version-name": "0.1"
+}

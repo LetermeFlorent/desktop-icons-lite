@@ -1,0 +1,16 @@
+.desktop-icon {
+  padding: 4px;
+  border-radius: 8px;
+}
+.desktop-icon:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+.desktop-icon:selected {
+  background-color: rgba(53, 132, 228, 0.5);
+}
+.desktop-icon-label {
+  color: white;
+  text-align: center;
+  font-size: 10pt;
+  text-shadow: 0 1px 2px black;
+}

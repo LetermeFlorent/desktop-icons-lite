@@ -1,0 +1,158 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the desktop-icons-lite package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: desktop-icons-lite\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-10 10:10+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: special.js:39
+msgid "Empty all items from Trash?"
+msgstr ""
+
+#: special.js:39
+msgid "All items in the Trash will be permanently deleted."
+msgstr ""
+
+#: special.js:46 icon-menu.js:72
+msgid "Cancel"
+msgstr ""
+
+#: special.js:47 special.js:117
+msgid "Empty Trash"
+msgstr ""
+
+#: special.js:52 icon-menu.js:34
+msgid "File operation failed"
+msgstr ""
+
+#: special.js:63
+msgid "Home"
+msgstr ""
+
+#: special.js:66 prefs.js:18
+msgid "Trash"
+msgstr ""
+
+#: special.js:113 icon-menu.js:90
+msgid "Open"
+msgstr ""
+
+#: special.js:121
+msgid "Eject"
+msgstr ""
+
+#: special.js:121
+msgid "Unmount"
+msgstr ""
+
+#: prefs.js:9
+msgid "Desktop"
+msgstr ""
+
+#: prefs.js:10
+msgid "Icons"
+msgstr ""
+
+#: prefs.js:12
+msgid "Icon size"
+msgstr ""
+
+#: prefs.js:17
+msgid "Show on the desktop"
+msgstr ""
+
+#: prefs.js:18
+msgid "Home folder"
+msgstr ""
+
+#: prefs.js:18
+msgid "Mounted drives"
+msgstr ""
+
+#: desktop-menu.js:40
+msgid "New"
+msgstr ""
+
+#: desktop-menu.js:43
+msgid "New Folder"
+msgstr ""
+
+#: desktop-menu.js:48
+msgid "No templates"
+msgstr ""
+
+#: desktop-menu.js:64
+msgid "Paste"
+msgstr ""
+
+#: desktop-menu.js:65 desktop-menu.js:77
+msgid "Desktop Icons Lite"
+msgstr ""
+
+#: desktop-menu.js:68
+msgid "Open in Files"
+msgstr ""
+
+#: desktop-menu.js:70
+msgid "Desktop Settings"
+msgstr ""
+
+#: icon-menu.js:10
+msgid "The name cannot be empty."
+msgstr ""
+
+#: icon-menu.js:11
+msgid "The name cannot contain “/”."
+msgstr ""
+
+#: icon-menu.js:12
+msgid "“.” and “..” are reserved names."
+msgstr ""
+
+#: icon-menu.js:13
+msgid "A file with this name already exists."
+msgstr ""
+
+#: icon-menu.js:14
+msgid "The name cannot contain a line break."
+msgstr ""
+
+#: icon-menu.js:15
+msgid "The name is too long."
+msgstr ""
+
+#: icon-menu.js:38
+msgid "Names starting with “.” hide the file."
+msgstr ""
+
+#: icon-menu.js:51 icon-menu.js:73
+msgid "Rename"
+msgstr ""
+
+#: icon-menu.js:93
+msgid "Rename…"
+msgstr ""
+
+#: icon-menu.js:94
+msgid "Copy"
+msgstr ""
+
+#: icon-menu.js:95
+msgid "Cut"
+msgstr ""
+
+#: icon-menu.js:97
+msgid "Move to Trash"
+msgstr ""
