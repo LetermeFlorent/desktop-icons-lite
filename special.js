@@ -10,7 +10,8 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 import {eachChild} from './fileops.js';
 import {DesktopIcon} from './icon.js';
 
-const TRASH = Gio.File.new_for_uri('trash:///');
+export const TRASH = Gio.File.new_for_uri('trash:///');
+const ITEM_COUNT = 'trash::item-count';
 
 const info = (name, gicon) => {
     const result = new Gio.FileInfo();
@@ -21,8 +22,8 @@ const info = (name, gicon) => {
 
 const trashIsEmpty = () => {
     try {
-        return TRASH.query_info('trash::item-count', Gio.FileQueryInfoFlags.NONE, null)
-            .get_attribute_uint32('trash::item-count') === 0;
+        return TRASH.query_info(ITEM_COUNT, Gio.FileQueryInfoFlags.NONE, null)
+            .get_attribute_uint32(ITEM_COUNT) === 0;
     } catch {
         return true;
     }
@@ -32,7 +33,7 @@ Gio._promisify(Gio.File.prototype, 'delete_async', 'delete_finish');
 
 const emptyTrash = () => eachChild(TRASH, 'standard::name', child => child.delete_async(GLib.PRIORITY_DEFAULT, null));
 
-export function confirmEmptyTrash() {
+function confirmEmptyTrash() {
     const dialog = new ModalDialog.ModalDialog({destroyOnClose: true});
     [[_('Empty all items from Trash?'), 'headline'], [_('All items in the Trash will be permanently deleted.'), null]]
         .forEach(([text, style_class]) => {
@@ -48,7 +49,6 @@ export function confirmEmptyTrash() {
         }},
     ]);
     dialog.open();
-    return dialog;
 }
 
 export function specialItems(settings, volumes) {

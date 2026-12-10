@@ -64,8 +64,7 @@ export class DesktopMenu {
         addTemplates(templates, '');
 
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        const pasteItem = this.menu.addAction(_('Paste'), () =>
-            paste(this._desktopDir).catch(e => Main.notifyError(_('Desktop Icons Lite'), e.message)));
+        const pasteItem = add(this.menu, _('Paste'), () => paste(this._desktopDir));
         pasteItem.sensitive = false;
         clipboardHasFiles().then(has => (pasteItem.sensitive = has)).catch(() => {});
         add(this.menu, _('Open in Files'), () =>

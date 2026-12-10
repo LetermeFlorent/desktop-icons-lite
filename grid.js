@@ -5,7 +5,7 @@ import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import {DesktopIcon} from './icon.js';
 import {cellAt, cellPosition, cellSize, placeIcons, sortEntries} from './layout.js';
 import {loadPositions, savePositions} from './positions.js';
-import {SpecialIcon, specialItems} from './special.js';
+import {SpecialIcon, TRASH, specialItems} from './special.js';
 
 const ATTRIBUTES = 'standard::name,standard::display-name,standard::icon,standard::type,standard::is-hidden,standard::is-backup';
 const CONTENT_ONLY_EVENTS = new Set([Gio.FileMonitorEvent.CHANGED, Gio.FileMonitorEvent.ATTRIBUTE_CHANGED]);
@@ -24,7 +24,7 @@ export class DesktopGrid {
                 this._queueRefresh();
         });
         const refreshIfShown = key => () => settings.get_boolean(key) && this._queueRefresh();
-        this._trashMonitor = Gio.File.new_for_uri('trash:///').monitor_directory(Gio.FileMonitorFlags.NONE, null);
+        this._trashMonitor = TRASH.monitor_directory(Gio.FileMonitorFlags.NONE, null);
         this._trashMonitor.connect('changed', refreshIfShown('show-trash'));
         this._volumes = Gio.VolumeMonitor.get();
         this._volumeIds = ['mount-added', 'mount-removed', 'mount-changed']
@@ -82,8 +82,7 @@ export class DesktopGrid {
             ...sortEntries(children).map(({info}) => ({key: info.get_name(), info,
                 make: () => new DesktopIcon(this._dir.get_child(info.get_name()), info, size, cell)})),
         ];
-        const cells = placeIcons(entries.map(e => e.key), loadPositions(this._settings),
-            this.layer.width, this.layer.height, cell);
+        const cells = placeIcons(entries.map(e => e.key), loadPositions(this._settings), this.layer, cell);
         this._icons = entries.filter(({key}) => cells.has(key)).map(entry => {
             const icon = this._reuseOrMake(entry, reusable);
             const pos = cellPosition(cells.get(entry.key), cell);
@@ -117,12 +116,12 @@ export class DesktopGrid {
         if (!this._icons.includes(source))
             return false;
         const [, x, y] = this.layer.transform_stage_point(...dragActor.get_transformed_position());
-        const [col, row] = cellAt(x, y, this.layer.width, this.layer.height, this._cell);
+        const [col, row] = cellAt({x, y}, this.layer, this._cell);
         const [dc, dr] = [col - source.cell[0], row - source.cell[1]];
         const moved = source.draggedIcons();
         const positions = Object.fromEntries(this._icons.map(icon => [icon.key, icon.cell]));
-        const targets = new Map(moved.map(icon => [icon, cellAt(...Object.values(cellPosition(
-            [icon.cell[0] + dc, icon.cell[1] + dr], this._cell)), this.layer.width, this.layer.height, this._cell)]));
+        const targets = new Map(moved.map(icon => [icon, cellAt(
+            cellPosition([icon.cell[0] + dc, icon.cell[1] + dr], this._cell), this.layer, this._cell)]));
         const used = new Set([...targets.values()].map(c => `${c}`));
         this._icons.forEach(icon => {
             if (!targets.has(icon) && used.has(`${icon.cell}`))
