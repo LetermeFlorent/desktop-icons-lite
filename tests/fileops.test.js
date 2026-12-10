@@ -67,9 +67,9 @@ await pasteInto(dest, {cut: true, uris: [src.get_child('b').get_uri()]});
 eq(names(src), ['a.txt', 'dir'], 'cut removes source');
 eq(names(dest).includes('b'), true, 'cut moves');
 
-eq(rename(a, 'r.txt').get_basename(), 'r.txt', 'rename');
+eq((await rename(a, 'r.txt')).get_basename(), 'r.txt', 'rename');
 const t = write(src, 'trash-me');
-trash([t]);
+await trash([t]);
 eq(t.query_exists(null), false, 'trash');
 const bin = Gio.File.new_for_uri('trash:///');
 const ten = bin.enumerate_children('standard::name,trash::orig-path', Gio.FileQueryInfoFlags.NONE, null);
