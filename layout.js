@@ -47,7 +47,19 @@ export function placeIcons(names, saved, area, cell) {
     return placed;
 }
 
-export function sortEntries(entries) {
+const SORT_KEYS = {
+    name: () => 0,
+    size: (a, b) => a.size - b.size,
+    type: (a, b) => compareNames(a.type, b.type),
+    modified: (a, b) => b.modified - a.modified,
+};
+
+export function sortEntries(entries, by = 'name') {
+    const compare = SORT_KEYS[by] ?? SORT_KEYS.name;
     return [...entries].sort((a, b) =>
-        Number(b.isDir) - Number(a.isDir) || compareNames(a.name, b.name));
+        Number(b.isDir) - Number(a.isDir) || compare(a, b) || compareNames(a.name, b.name));
+}
+
+export function overlaps(a, b) {
+    return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }

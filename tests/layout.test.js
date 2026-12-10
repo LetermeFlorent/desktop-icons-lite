@@ -1,4 +1,4 @@
-import {cellAt, cellPosition, cellSize, gridSize, placeIcons, rowsFor, sortEntries} from '../layout.js';
+import {cellAt, cellPosition, cellSize, gridSize, overlaps, placeIcons, rowsFor, sortEntries} from '../layout.js';
 import {exit} from 'system';
 
 let failed = 0;
@@ -32,6 +32,19 @@ const {cols, rows} = gridSize(screen, cell);
 eq(full.size, cols * rows, 'overflow capped to grid');
 eq([...full.values()].every(([c, r]) => cellPosition([c, r], cell).x + cell.width <= screen.width && r < rows), true, 'all inside area');
 eq(sortEntries([{name: 'many10', isDir: false}, {name: 'many2', isDir: false}]).map(e => e.name), ['many2', 'many10'], 'natural sort');
+const files = [
+    {name: 'b', isDir: false, size: 10, type: 'text/plain', modified: 5},
+    {name: 'a', isDir: false, size: 30, type: 'image/png', modified: 9},
+    {name: 'c', isDir: false, size: 10, type: 'application/pdf', modified: 1},
+    {name: 'z', isDir: true, size: 0, type: 'inode/directory', modified: 0},
+];
+const by = key => sortEntries(files, key).map(e => e.name);
+eq(by('size'), ['z', 'b', 'c', 'a'], 'sort by size then name');
+eq(by('type'), ['z', 'c', 'a', 'b'], 'sort by type');
+eq(by('modified'), ['z', 'a', 'b', 'c'], 'sort by date, newest first');
+eq(by('bogus'), ['z', 'a', 'b', 'c'], 'unknown key sorts by name');
+eq(overlaps({x: 0, y: 0, width: 10, height: 10}, {x: 9, y: 9, width: 5, height: 5}), true, 'rects overlap');
+eq(overlaps({x: 0, y: 0, width: 10, height: 10}, {x: 10, y: 0, width: 5, height: 5}), false, 'touching rects do not overlap');
 
 print(failed ? `${failed} failed` : 'all passed');
 exit(failed ? 1 : 0);

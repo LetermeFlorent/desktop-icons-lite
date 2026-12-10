@@ -1,16 +1,26 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import St from 'gi://St';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import {DesktopIcon} from './icon.js';
-import {cellAt, cellPosition, cellSize, placeIcons, sortEntries} from './layout.js';
+import {cellAt, cellPosition, cellSize, overlaps, placeIcons, sortEntries} from './layout.js';
 import {loadPositions, savePositions} from './positions.js';
 import {SpecialIcon, TRASH, specialItems} from './special.js';
 
-const ATTRIBUTES = 'standard::name,standard::display-name,standard::icon,standard::type,standard::is-hidden,standard::is-backup';
+const ATTRIBUTES = 'standard::name,standard::display-name,standard::icon,standard::type,standard::is-hidden,standard::is-backup,standard::size,standard::fast-content-type,time::modified';
 const CONTENT_ONLY_EVENTS = new Set([Gio.FileMonitorEvent.CHANGED, Gio.FileMonitorEvent.ATTRIBUTE_CHANGED]);
 const REFRESH_DELAY_MS = 200;
 const REFRESH_MAX_WAIT_US = 500 * 1000;
+
+const entryFor = info => ({
+    name: info.get_display_name(),
+    isDir: info.get_file_type() === Gio.FileType.DIRECTORY,
+    size: info.get_size(),
+    type: info.get_attribute_string('standard::fast-content-type') ?? '',
+    modified: info.get_attribute_uint64('time::modified'),
+    info,
+});
 
 export class DesktopGrid {
     constructor(layer, settings) {
@@ -29,14 +39,18 @@ export class DesktopGrid {
         this._volumes = Gio.VolumeMonitor.get();
         this._volumeIds = ['mount-added', 'mount-removed', 'mount-changed']
             .map(signal => this._volumes.connect(signal, refreshIfShown('show-mounts')));
-        this._settingIds = ['icon-size', 'show-home', 'show-trash', 'show-mounts']
+        this._settingIds = ['icon-size', 'show-home', 'show-trash', 'show-mounts', 'show-icons', 'auto-arrange', 'sort-by']
             .map(key => settings.connect(`changed::${key}`, () => this._queueRefresh()));
         layer._delegate = this;
         layer.connect('button-press-event', (_actor, event) => {
             if (global.stage.get_event_actor(event) !== layer)
                 return Clutter.EVENT_PROPAGATE;
             this.onBackgroundPress?.(event);
-            this._select(null);
+            const add = event.get_state() & Clutter.ModifierType.CONTROL_MASK;
+            if (!add)
+                this._select(null);
+            if (event.get_button() === Clutter.BUTTON_PRIMARY)
+                this._startRubberBand(event, add);
             return Clutter.EVENT_PROPAGATE;
         });
         this.refresh();
@@ -59,11 +73,12 @@ export class DesktopGrid {
 
     refresh() {
         let children = [];
+        const shown = this._settings.get_boolean('show-icons');
         try {
             const en = this._dir.enumerate_children(ATTRIBUTES, Gio.FileQueryInfoFlags.NONE, null);
             for (let info; (info = en.next_file(null));) {
-                if (!info.get_is_hidden() && !info.get_is_backup())
-                    children.push({name: info.get_display_name(), isDir: info.get_file_type() === Gio.FileType.DIRECTORY, info});
+                if (shown && !info.get_is_hidden() && !info.get_is_backup())
+                    children.push(entryFor(info));
             }
             en.close(null);
         } catch (e) {
@@ -76,13 +91,14 @@ export class DesktopGrid {
         this._size = size;
         const cell = cellSize(size);
         this._cell = cell;
-        const entries = [
+        const entries = shown ? [
             ...specialItems(this._settings, this._volumes).map(item => ({key: item.key, info: item.info, item,
                 make: () => new SpecialIcon(item, size, cell)})),
-            ...sortEntries(children).map(({info}) => ({key: info.get_name(), info,
+            ...sortEntries(children, this._settings.get_string('sort-by')).map(({info}) => ({key: info.get_name(), info,
                 make: () => new DesktopIcon(this._dir.get_child(info.get_name()), info, size, cell)})),
-        ];
-        const cells = placeIcons(entries.map(e => e.key), loadPositions(this._settings), this.layer, cell);
+        ] : [];
+        const saved = this._settings.get_boolean('auto-arrange') ? {} : loadPositions(this._settings);
+        const cells = placeIcons(entries.map(e => e.key), saved, this.layer, cell);
         this._icons = entries.filter(({key}) => cells.has(key)).map(entry => {
             const icon = this._reuseOrMake(entry, reusable);
             const pos = cellPosition(cells.get(entry.key), cell);
@@ -108,12 +124,16 @@ export class DesktopGrid {
         return icon;
     }
 
+    _canDrop(source) {
+        return this._icons.includes(source) && !this._settings.get_boolean('auto-arrange');
+    }
+
     handleDragOver(source) {
-        return this._icons.includes(source) ? DND.DragMotionResult.MOVE_DROP : DND.DragMotionResult.NO_DROP;
+        return this._canDrop(source) ? DND.DragMotionResult.MOVE_DROP : DND.DragMotionResult.NO_DROP;
     }
 
     acceptDrop(source, dragActor) {
-        if (!this._icons.includes(source))
+        if (!this._canDrop(source))
             return false;
         const [, x, y] = this.layer.transform_stage_point(...dragActor.get_transformed_position());
         const [col, row] = cellAt({x, y}, this.layer, this._cell);
@@ -137,7 +157,53 @@ export class DesktopGrid {
         this._icons.forEach(icon => (icon.selected = icon === target));
     }
 
+    sortBy(key) {
+        savePositions(this._settings, {});
+        this._settings.set_string('sort-by', key);
+        this._queueRefresh();
+    }
+
+    _startRubberBand(event, add) {
+        this._endRubberBand?.();
+        const point = e => this.layer.transform_stage_point(...e.get_coords()).slice(1);
+        const [x0, y0] = point(event);
+        const kept = new Set(add ? this._icons.filter(icon => icon.selected) : []);
+        const band = new St.Widget({style_class: 'desktop-rubber-band', visible: false});
+        this.layer.add_child(band);
+        const grab = global.stage.grab(this.layer);
+        const update = e => {
+            const [x, y] = point(e);
+            const box = {x: Math.min(x0, x), y: Math.min(y0, y), width: Math.abs(x - x0), height: Math.abs(y - y0)};
+            band.set_position(box.x, box.y);
+            band.set_size(box.width, box.height);
+            band.show();
+            this._icons.forEach(icon => (icon.selected = kept.has(icon) ||
+                overlaps(box, {x: icon.x, y: icon.y, width: icon.width, height: icon.height})));
+        };
+        const ids = [
+            this.layer.connect('motion-event', (_actor, e) => {
+                if (e.get_state() & Clutter.ModifierType.BUTTON1_MASK)
+                    update(e);
+                else
+                    this._endRubberBand();
+                return Clutter.EVENT_STOP;
+            }),
+            this.layer.connect('button-release-event', (_actor, e) => {
+                if (e.get_button() === Clutter.BUTTON_PRIMARY)
+                    this._endRubberBand();
+                return Clutter.EVENT_STOP;
+            }),
+        ];
+        this._endRubberBand = () => {
+            this._endRubberBand = null;
+            ids.forEach(id => this.layer.disconnect(id));
+            grab.dismiss();
+            band.destroy();
+        };
+    }
+
     destroy() {
+        this._endRubberBand?.();
         if (this._refreshId)
             GLib.source_remove(this._refreshId);
         this._settingIds.forEach(id => this._settings.disconnect(id));

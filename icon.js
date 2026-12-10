@@ -58,6 +58,8 @@ export const DesktopIcon = GObject.registerClass({
     }
 
     set selected(value) {
+        if (value === this._selected)
+            return;
         this._selected = value;
         if (value)
             this.add_style_pseudo_class('selected');
@@ -66,8 +68,8 @@ export const DesktopIcon = GObject.registerClass({
     }
 
     selection() {
-        const icons = this.get_parent()?.get_children().filter(a => isFileIcon(a) && a.selected) ?? [];
-        return icons.length ? icons.map(icon => icon.file) : [this.file];
+        const others = this.get_parent()?.get_children().filter(a => a !== this && isFileIcon(a) && a.selected) ?? [];
+        return [this.file, ...(this.selected ? others.map(icon => icon.file) : [])];
     }
 
     vfunc_button_press_event(event) {
