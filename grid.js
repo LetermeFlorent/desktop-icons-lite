@@ -181,6 +181,11 @@ export class DesktopGrid {
                 overlaps(box, {x: icon.x, y: icon.y, width: icon.width, height: icon.height})));
         };
         const ids = [
+            this.layer.connect('captured-event', (_actor, e) => {
+                if ([Clutter.EventType.BUTTON_PRESS, Clutter.EventType.KEY_PRESS].includes(e.type()))
+                    this._endRubberBand();
+                return Clutter.EVENT_PROPAGATE;
+            }),
             this.layer.connect('motion-event', (_actor, e) => {
                 if (e.get_state() & Clutter.ModifierType.BUTTON1_MASK)
                     update(e);
