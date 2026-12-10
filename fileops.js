@@ -10,6 +10,7 @@ Gio._promisify(Gio.FileEnumerator.prototype, 'next_files_async', 'next_files_fin
 Gio._promisify(Gio.FileEnumerator.prototype, 'close_async', 'close_finish');
 Gio._promisify(Gio.File.prototype, 'set_display_name_async', 'set_display_name_finish');
 Gio._promisify(Gio.File.prototype, 'trash_async', 'trash_finish');
+Gio._promisify(Gio.Subprocess.prototype, 'wait_check_async', 'wait_check_finish');
 
 const GNOME_FILES = 'x-special/gnome-copied-files';
 const URI_LIST = 'text/uri-list';
@@ -55,6 +56,20 @@ export function rename(file, newName) {
 
 export function trash(files) {
     return Promise.all(files.map(file => file.trash_async(GLib.PRIORITY_DEFAULT, null)));
+}
+
+export function zipCommand(files) {
+    const dir = files[0].get_parent();
+    const name = uniqueName(dir, `${splitName(files[0].get_basename())[0]}.zip`);
+    return {dir, name, argv: ['zip', '-r', '-q', '-y', `./${name}`, ...files.map(file => `./${file.get_basename()}`)]};
+}
+
+export async function compress(files) {
+    const {dir, name, argv} = zipCommand(files);
+    const launcher = new Gio.SubprocessLauncher({flags: Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE});
+    launcher.set_cwd(dir.get_path());
+    await launcher.spawnv(argv).wait_check_async(null);
+    return dir.get_child(name);
 }
 
 export function encodeClipboard(cut, files) {
@@ -119,6 +134,11 @@ async function clipboard() {
 export async function setClipboard(cut, files) {
     const [cb, type] = await clipboard();
     cb.set_content(type, GNOME_FILES, new GLib.Bytes(new TextEncoder().encode(encodeClipboard(cut, files))));
+}
+
+export async function copyPaths(files) {
+    const [cb, type] = await clipboard();
+    cb.set_text(type, files.map(file => file.get_path() ?? file.get_uri()).join('\n'));
 }
 
 async function clipboardMime() {

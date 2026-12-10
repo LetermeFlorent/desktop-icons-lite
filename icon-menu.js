@@ -1,10 +1,13 @@
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
-import {cleanName, nameError, rename, setClipboard, splitName, trash} from './fileops.js';
+import {lazySubmenu} from './desktop-menu.js';
+import {cleanName, compress, copyPaths, nameError, rename, setClipboard, splitName, trash} from './fileops.js';
+import {appsFor, fileManager, hasProgram, launchWith, openDefault, openTerminal, terminalFor} from './launch.js';
 
 const ERRORS = {
     empty: () => _('The name cannot be empty.'),
@@ -78,6 +81,22 @@ export function openRenameDialog(file) {
     return dialog;
 }
 
+function fillOpenWith(menu, files) {
+    let apps = [];
+    try {
+        apps = appsFor(files);
+    } catch (e) {
+        console.warn(`desktop-icons-lite: ${e.message}`);
+    }
+    apps.forEach(app => {
+        const item = new PopupMenu.PopupImageMenuItem(app.get_name(), app.get_icon());
+        item.connect('activate', () => report(() => launchWith(app, files)));
+        menu.addMenuItem(item);
+    });
+    if (!apps.length)
+        menu.addMenuItem(new PopupMenu.PopupMenuItem(_('No applications'), {reactive: false}));
+}
+
 export function openIconMenu(icon, files) {
     const menu = new PopupMenu.PopupMenu(icon, 0.5, St.Side.TOP);
     track(menu, 'destroy', () => (menu.isOpen ? menu.close() : menu.destroy()));
@@ -85,15 +104,27 @@ export function openIconMenu(icon, files) {
     manager.addMenu(menu);
     Main.uiGroup.add_child(menu.actor);
     menu.actor.hide();
+    const add = (label, action) => menu.addAction(label, () => report(action));
+    const separator = () => menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+    const [first] = files;
+    add(_('Open'), () => files.forEach(openDefault));
+    lazySubmenu(menu, _('Open With'), sub => fillOpenWith(sub, files));
+    if (files.length === 1 && first.query_file_type(Gio.FileQueryInfoFlags.NONE, null) === Gio.FileType.DIRECTORY &&
+        terminalFor(first))
+        add(_('Open in Terminal'), () => openTerminal(first));
+    separator();
+    add(_('Cut'), () => setClipboard(true, files));
+    add(_('Copy'), () => setClipboard(false, files));
     if (files.length === 1)
-        menu.addAction(_('Open'), () => icon.open());
-    menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-    if (files.length === 1)
-        menu.addAction(_('Rename…'), () => openRenameDialog(files[0]));
-    menu.addAction(_('Copy'), () => setClipboard(false, files));
-    menu.addAction(_('Cut'), () => setClipboard(true, files));
-    menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        menu.addAction(_('Rename…'), () => openRenameDialog(first));
     menu.addAction(_('Move to Trash'), () => trashFiles(files));
+    separator();
+    if (hasProgram('zip'))
+        add(_('Compress to ZIP File'), () => compress(files));
+    add(_('Copy as Path'), () => copyPaths(files));
+    separator();
+    add(_('Show in Files'), () => fileManager('ShowItems', files));
+    add(_('Properties'), () => fileManager('ShowItemProperties', files));
     icon.connectObject('destroy', () => menu.close(), menu);
     menu.connect('menu-closed', () => {
         manager.removeMenu(menu);

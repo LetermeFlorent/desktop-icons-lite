@@ -10,7 +10,11 @@ export default class DesktopIconsLite extends Extension {
         this._settings = this.getSettings();
         this._layers = [];
         this._grids = [];
-        this._menu = new DesktopMenu(desktopDir(), () => this.openPreferences());
+        this._menu = new DesktopMenu(desktopDir(), this._settings, {
+            openSettings: () => this.openPreferences(),
+            refresh: () => this._grids[0]?.refresh(),
+            sortBy: key => this._grids[0]?.sortBy(key),
+        });
         this._workareasId = global.display.connect('workareas-changed', () => this._build());
         this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._build());
         this._restackedId = global.display.connect('restacked', () => this._lower());

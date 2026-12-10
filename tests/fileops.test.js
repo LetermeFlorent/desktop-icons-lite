@@ -1,6 +1,6 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import {cleanName, decodeClipboard, encodeClipboard, nameError, pasteInto, rename, trash, uniqueName} from '../fileops.js';
+import {cleanName, compress, decodeClipboard, encodeClipboard, nameError, pasteInto, rename, trash, uniqueName, zipCommand} from '../fileops.js';
 import {exit} from 'system';
 
 let failed = 0;
@@ -77,6 +77,17 @@ for (let info; (info = ten.next_file(null));) {
     if (info.get_attribute_byte_string('trash::orig-path') === t.get_path())
         bin.get_child(info.get_name()).delete(null);
 }
+
+const dash = write(dest, '-dash.txt');
+eq(zipCommand([dest.get_child('a.txt'), dash]).argv, ['zip', '-r', '-q', '-y', './a.zip', './a.txt', './-dash.txt'], 'zip command');
+const zipped = await compress([dest.get_child('a.txt'), dest.get_child('dir'), dash]);
+eq(zipped.get_basename(), 'a.zip', 'zip name');
+const [, listing] = GLib.spawn_command_line_sync(`unzip -Z1 ${GLib.shell_quote(zipped.get_path())}`);
+eq(new TextDecoder().decode(listing).trim().split('\n').sort(), ['-dash.txt', 'a.txt', 'dir/', 'dir/inner'], 'zip content');
+eq((await compress([dest.get_child('a.txt')])).get_basename(), 'a (2).zip', 'zip unique name');
+let zipError = null;
+await compress([dest.get_child('missing')]).catch(e => (zipError = e.message));
+eq(Boolean(zipError), true, 'zip failure rejects');
 
 GLib.spawn_command_line_sync(`rm -rf ${GLib.shell_quote(root.get_path())}`);
 print(failed ? `${failed} failed` : 'all passed');
