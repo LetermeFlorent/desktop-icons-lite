@@ -8,6 +8,8 @@ Gio._promisify(Gio.File.prototype, 'query_info_async', 'query_info_finish');
 Gio._promisify(Gio.File.prototype, 'enumerate_children_async', 'enumerate_children_finish');
 Gio._promisify(Gio.FileEnumerator.prototype, 'next_files_async', 'next_files_finish');
 Gio._promisify(Gio.FileEnumerator.prototype, 'close_async', 'close_finish');
+Gio._promisify(Gio.File.prototype, 'set_display_name_async', 'set_display_name_finish');
+Gio._promisify(Gio.File.prototype, 'trash_async', 'trash_finish');
 
 const GNOME_FILES = 'x-special/gnome-copied-files';
 const URI_LIST = 'text/uri-list';
@@ -31,11 +33,15 @@ export function nameError(dir, name, current = null) {
     return null;
 }
 
+export function splitName(name) {
+    const dot = name.lastIndexOf('.');
+    return dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
+}
+
 export function uniqueName(dir, name) {
     if (!dir.get_child(name).query_exists(null))
         return name;
-    const dot = name.lastIndexOf('.');
-    const [base, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
+    const [base, ext] = splitName(name);
     for (let n = 2; ; n++) {
         const candidate = `${base} (${n})${ext}`;
         if (!dir.get_child(candidate).query_exists(null))
@@ -44,11 +50,11 @@ export function uniqueName(dir, name) {
 }
 
 export function rename(file, newName) {
-    return file.set_display_name(newName, null);
+    return file.set_display_name_async(newName, GLib.PRIORITY_DEFAULT, null);
 }
 
 export function trash(files) {
-    files.forEach(file => file.trash(null));
+    return Promise.all(files.map(file => file.trash_async(GLib.PRIORITY_DEFAULT, null)));
 }
 
 export function encodeClipboard(cut, files) {

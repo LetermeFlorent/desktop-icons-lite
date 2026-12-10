@@ -1,7 +1,6 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-
-Gio._promisify(Gio.File.prototype, 'copy_async', 'copy_finish');
+import {splitName, uniqueName} from './fileops.js';
 
 const ATTRIBUTES = 'standard::name,standard::display-name,standard::type,standard::is-hidden,standard::is-backup';
 
@@ -38,19 +37,9 @@ export function listTemplates(dir) {
     return kept.sort((a, b) => Boolean(b.children) - Boolean(a.children) || a.name.localeCompare(b.name));
 }
 
-function stemOf(name) {
-    const dot = name.lastIndexOf('.');
-    return dot > 0 ? name.slice(0, dot) : name;
-}
+const stemOf = name => splitName(name)[0];
 
-export function uniqueTarget(destDir, name) {
-    const dot = name.lastIndexOf('.');
-    const [stem, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
-    let target = destDir.get_child(name);
-    for (let n = 2; target.query_exists(null); n++)
-        target = destDir.get_child(`${stem} (${n})${ext}`);
-    return target;
-}
+export const uniqueTarget = (destDir, name) => destDir.get_child(uniqueName(destDir, name));
 
 export async function copyTemplate(file, destDir) {
     const target = uniqueTarget(destDir, file.get_basename());

@@ -4,7 +4,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
-import {cleanName, nameError, rename, setClipboard, trash} from './fileops.js';
+import {cleanName, nameError, rename, setClipboard, splitName, trash} from './fileops.js';
 
 const ERRORS = {
     empty: () => _('The name cannot be empty.'),
@@ -27,9 +27,9 @@ export function closeAll() {
     [...opened].forEach(close => close());
 }
 
-const report = fn => {
+const report = async fn => {
     try {
-        fn();
+        await fn();
     } catch (e) {
         Main.notifyError(_('File operation failed'), e.message);
     }
@@ -61,8 +61,8 @@ export function openRenameDialog(file) {
         if (name === current)
             dialog.close();
         else if (update())
-            report(() => {
-                rename(file, name);
+            report(async () => {
+                await rename(file, name);
                 dialog.close();
             });
     };
@@ -74,8 +74,7 @@ export function openRenameDialog(file) {
     ]);
     dialog.open();
     entry.grab_key_focus();
-    const dot = current.lastIndexOf('.');
-    entry.clutter_text.set_selection(0, dot > 0 ? dot : current.length);
+    entry.clutter_text.set_selection(0, splitName(current)[0].length);
     return dialog;
 }
 
